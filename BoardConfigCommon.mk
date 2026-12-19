@@ -74,7 +74,7 @@ TARGET_BOOTLOADER_BOARD_NAME := sdm660
 TARGET_NO_BOOTLOADER := true
 
 # ConfigFS
-TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/configs/config.fs
+TARGET_FS_CONFIG_GEN += $(COMMON_PATH)/configs/config.fs
 
 # Display
 TARGET_NEEDS_RAW10_BUFFER_FIX := true
@@ -88,11 +88,9 @@ BOARD_VENDOR_QCOM_GPS_LOC_API_HARDWARE := default
 # HIDL
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
     $(COMMON_PATH)/framework_compatibility_matrix.xml \
-    hardware/qcom-caf/common/vendor_framework_compatibility_matrix.xml \
-    hardware/qcom-caf/common/vendor_framework_compatibility_matrix_legacy.xml \
     hardware/xiaomi/vintf/xiaomi_framework_compatibility_matrix.xml \
     vendor/lunaris/dolby/vintf/dolby_framework_compatibility_matrix.xml
-DEVICE_FRAMEWORK_MANIFEST_FILE := $(COMMON_PATH)/framework_manifest.xml
+DEVICE_FRAMEWORK_MANIFEST_FILE += $(COMMON_PATH)/framework_manifest.xml
 DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest.xml \
     vendor/lunaris/dolby/vintf/dolby_manifest.xml
 ifeq ($(filter clover,$(TARGET_DEVICE)),)
@@ -100,7 +98,6 @@ DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest-ds.xml
 else
 DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest-ss.xml
 endif
-DEVICE_MATRIX_FILE += hardware/qcom-caf/common/compatibility_matrix.xml
 
 # HWUI
 HWUI_COMPILE_FOR_PERF := true
@@ -126,9 +123,9 @@ TARGET_COMPILE_WITH_MSM_KERNEL := true
 BOARD_RAMDISK_USE_LZ4 := true
 
 # Kernel
-TARGET_KERNEL_CONFIG := vendor/xiaomi/sdm660_defconfig
-TARGET_KERNEL_NO_GCC := true
-TARGET_KERNEL_CLANG_VERSION := r596125
+KERNEL_DEFCONFIG := vendor/xiaomi/sdm660_defconfig
+KERNEL_FULL_LLVM := true
+KERNEL_LLVM_SUPPORT := true
 
 # Enable stats logging in LMKD
 TARGET_LMKD_STATS_LOG := false
@@ -175,9 +172,6 @@ BOARD_VENDORIMAGE_PARTITION_RESERVED_SIZE := 67108864
 
 # Platform
 BOARD_VENDOR_PLATFORM := xiaomi-sdm660
-
-# Exclude QCOM powerhal manifest
-TARGET_PROVIDES_POWERHAL := true
 
 # Extra Symlink
 BOARD_ROOT_EXTRA_SYMLINKS := \
@@ -229,14 +223,16 @@ SOONG_CONFIG_XIAOMI_SDM660_PARTITION_SCHEME := a
 endif
 
 # SELinux
-include device/lineage/sepolicy/libion/sepolicy.mk
-include device/lineage/sepolicy/libperfmgr/sepolicy.mk
-include device/qcom/sepolicy-legacy-um/SEPolicy.mk
+include vendor/aospa/sepolicy/libion/sepolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/public
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/private
 
 # Soong
+TARGET_INIT_VENDOR_LIB := //$(COMMON_PATH):libinit_sdm660
+TARGET_RECOVERY_DEVICE_MODULES := libinit_sdm660
+TARGET_HEALTH_CHARGING_CONTROL_SUPPORTS_BYPASS := false
+
 SOONG_CONFIG_NAMESPACES += XIAOMI_SDM660
 SOONG_CONFIG_XIAOMI_SDM660 := \
     PARTITION_SCHEME
@@ -253,11 +249,12 @@ VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 TARGET_USES_VULKAN := false
 
 # Wifi
+BOARD_HAS_QCOM_WLAN := true
 BOARD_WLAN_DEVICE := qcwcn
 BOARD_HOSTAPD_DRIVER := NL80211
-BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
+BOARD_HOSTAPD_PRIVATE_LIB := //hardware/qcom/wlan/qcwcn/wpa_supplicant_8_lib:lib_driver_cmd_$(BOARD_WLAN_DEVICE)
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
-BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := //hardware/qcom/wlan/qcwcn/wpa_supplicant_8_lib:lib_driver_cmd_$(BOARD_WLAN_DEVICE)
 BOARD_WPA_SUPPLICANT_PRIVATE_LIB_EVENT := "ON"
 QC_WIFI_HIDL_FEATURE_DUAL_AP := true
 TARGET_HAS_BROKEN_WLAN_SET_INTERFACE := true

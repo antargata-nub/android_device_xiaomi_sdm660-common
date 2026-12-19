@@ -4,22 +4,21 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# Inherit from those products. Most specific first.
-$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
-$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
-$(call inherit-product-if-exists, build/target/product/embedded.mk)
+# Common Tree Path
+COMMON_PATH := device/xiaomi/sdm660-common
+
+# Platform
+TARGET_BOARD_PLATFORM := sdm660
+TARGET_KERNEL_VERSION := 4.19
+QCOM_BOARD_PLATFORMS += sdm660
+TARGET_COMMON_QTI_COMPONENTS := av perf bt
+
 # Disable deprecated sdcardfs, enable casefold, projid
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
-
-# Add common definitions for Qualcomm
-$(call inherit-product, hardware/qcom-caf/common/common.mk)
 
 # Inherit proprietary files
 $(call inherit-product, vendor/xiaomi/sdm660-common/sdm660-common-vendor.mk)
 $(call inherit-product-if-exists, vendor/xiaomi/MiuiCamera/config.mk)
-
-# Common Tree Path
-COMMON_PATH := device/xiaomi/sdm660-common
 
 # A/B
 ifeq ($(ENABLE_AB), true)
@@ -108,7 +107,7 @@ TARGET_BOOTANIMATION_SIZE := 1080p
 
 # Camera
 PRODUCT_PACKAGES += \
-    android.hardware.camera.provider-service_32.lineage
+    android.hardware.camera.provider@2.4-service
 
 ifeq ($(BOARD_HAVE_TORCH),true)
   $(call soong_config_set,libcameraservice,ext_lib,//$(COMMON_PATH):libcameraservice_extension.xiaomi_sdm660)
@@ -142,14 +141,13 @@ PRODUCT_PACKAGES += \
     android.hardware.graphics.composer@2.1-service \
     android.hardware.graphics.mapper@3.0-impl-qti-display \
     android.hardware.graphics.mapper@4.0-impl-qti-display \
-    vendor.qti.hardware.memtrack-service \
     vendor.qti.hardware.display.allocator-service \
     gralloc.sdm660 \
     hwcomposer.qcom
 
-# DeviceDoze
+# Doze
 PRODUCT_PACKAGES += \
-    XiaomiDoze
+    ParanoidDoze
 
 # Display Device Config
 PRODUCT_COPY_FILES += \
@@ -157,7 +155,9 @@ PRODUCT_COPY_FILES += \
 
 # DRM
 PRODUCT_PACKAGES += \
-    android.hardware.drm@latest-service.clearkey
+    android.hardware.drm@1.4.vendor \
+    android.hardware.drm@latest-service.clearkey \
+    libdrm.vendor
 
 # Freeform Multiwindow
 PRODUCT_COPY_FILES += \
@@ -216,8 +216,6 @@ PRODUCT_PACKAGES += \
     IFAAService
 
 # Init
-$(call soong_config_set,libinit,vendor_init_lib,//$(COMMON_PATH):libinit_sdm660)
-
 PRODUCT_PACKAGES += \
     init.class_main.sh \
     init.goodix.sh \
@@ -269,14 +267,7 @@ PRODUCT_COPY_FILES += \
 
 # Lights
 PRODUCT_PACKAGES += \
-    android.hardware.light-service.lineage
-
-# LiveDisplay native
-PRODUCT_PACKAGES += \
-    vendor.lineage.livedisplay-service.sdm \
-    vendor.lineage.livedisplay-service.sysfs
-
-$(call soong_config_set_bool,livedisplay_sdm,enable_dm,false)
+    android.hardware.light-service.xiaomi
 
 # Logging
 SPAMMY_LOG_TAGS := \
@@ -322,8 +313,7 @@ PRODUCT_PACKAGES += \
 
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \
-    $(COMMON_PATH)/overlay \
-    $(COMMON_PATH)/overlay-lineage
+    $(COMMON_PATH)/overlay
 
 PRODUCT_PACKAGES += \
     SDM660CarrierConfigOverlay \
@@ -393,18 +383,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.software.opengles.deqp.level-2024-03-01.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.opengles.deqp.level.xml
 
 # Power
-PRODUCT_PACKAGES += \
-    android.hardware.power-service.lineage-libperfmgr \
-    libqti-perfd-client
-
-# Powerhint
-ifeq ($(EAS_POWERHINT_VARIANT), sdm636)
-    PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/sdm636_powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json
-else
-    PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/sdm660_powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json
-endif
+# Handled by the AOSPA QTI power HAL (vendor/qcom/opensource/power).
 
 # Privapp-Permissions
 PRODUCT_COPY_FILES += \
@@ -471,11 +450,7 @@ BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 PRODUCT_SOONG_NAMESPACES += \
     $(COMMON_PATH) \
     hardware/google/interfaces \
-    hardware/google/pixel/pixelstats \
-    hardware/google/pixel/power-libperfmgr \
-    hardware/xiaomi \
-    hardware/lineage/interfaces/power-libperfmgr \
-    hardware/qcom-caf/common/libqti-perfd-client
+    hardware/xiaomi
 
 # Speed profile services and wifi-service to reduce RAM and storage
 PRODUCT_SYSTEM_SERVER_COMPILER_FILTER := speed-profile
@@ -516,12 +491,17 @@ $(call inherit-product, vendor/qcom/opensource/vibrator/vibrator-vendor-product.
 # WiFi
 PRODUCT_PACKAGES += \
     android.hardware.wifi-service \
+    android.hardware.wifi.supplicant-V1-ndk.vendor \
     hostapd \
     hostapd_cli \
     libwifi-hal-qcom \
     libwpa_client \
+    vendor.qti.hardware.wifi.supplicant-V1-ndk.vendor \
     wpa_supplicant \
     wpa_supplicant.conf
+
+PRODUCT_SOONG_NAMESPACES += \
+    hardware/qcom/wlan/qcwcn
 
 # WiFi Configs
 PRODUCT_COPY_FILES += \
@@ -536,8 +516,4 @@ PRODUCT_COPY_FILES += \
 # WiFi Firmware Symlinks
 PRODUCT_PACKAGES += \
     firmware_WCNSS_qcom_cfg.ini_symlink
-
-# DeviceSettings
-PRODUCT_PACKAGES += \
-    DeviceSettings
 
